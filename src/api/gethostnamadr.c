@@ -486,6 +486,17 @@ ng_gethostbyname_impl(struct SocketBase *libPtr, const char *name)
     u_long * lptr;
 
     if (!inet_aton(name, &inaddr)) {
+      const char *cp;
+
+      /*
+       * PORT (AmiTCP_NG): a leading digit does not make it an address. RFC 1123
+       * 2.1 allows it in host names (3com.com), so only a name of nothing but
+       * digits and dots is a malformed address; anything else is looked up.
+       */
+      for (cp = name; isdigit(*cp) || *cp == '.'; cp++)
+	;
+      if (*cp != '\0')
+	goto lookup;
       writeErrnoValue(libPtr, EINVAL);
       set_h_errno(0);
       return NULL;
@@ -517,6 +528,7 @@ ng_gethostbyname_impl(struct SocketBase *libPtr, const char *name)
     
     return HOSTENT;
   }
+lookup:
   /*
    * Search local database (first) is usens not FIRST
    */
